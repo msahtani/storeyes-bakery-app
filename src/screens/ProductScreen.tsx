@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, TextInput, FlatList, SafeAreaView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Product } from '../data/products';
@@ -23,6 +23,14 @@ export default function ProductScreen() {
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showHidden, setShowHidden] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  // Extract unique categories from products
+  const categories = useMemo(() => {
+    if (!products) return [];
+    const uniqueCategories = new Set(products.map(product => product.category));
+    return Array.from(uniqueCategories).sort();
+  }, [products]);
 
   useEffect(() => {
     if (products) {
@@ -35,6 +43,11 @@ export default function ProductScreen() {
         );
       }
 
+      // Apply category filter
+      if (selectedCategory) {
+        filtered = filtered.filter(product => product.category === selectedCategory);
+      }
+
       // Apply hidden filter
       if (!showHidden) {
         filtered = filtered.filter(product => !product.hidden);
@@ -42,7 +55,7 @@ export default function ProductScreen() {
 
       setFilteredProducts(filtered);
     }
-  }, [products, searchQuery, showHidden]);
+  }, [products, searchQuery, showHidden, selectedCategory]);
 
   const handleSearch = (text: string) => {
     setSearchQuery(text);
@@ -148,6 +161,26 @@ export default function ProductScreen() {
       </View>
 
       <View style={styles.formContainer}>
+        <View style={styles.categoryContainer}>
+          {categories.map((category) => (
+            <TouchableOpacity
+              key={category}
+              style={[
+                styles.categoryButton,
+                selectedCategory === category && styles.categoryButtonActive
+              ]}
+              onPress={() => setSelectedCategory(selectedCategory === category ? null : category)}
+            >
+              <Text style={[
+                styles.categoryButtonText,
+                selectedCategory === category && styles.categoryButtonTextActive
+              ]}>
+                {category}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
         <TextInput
           style={styles.searchInput}
           placeholder="Search products..."
@@ -339,5 +372,28 @@ const styles = StyleSheet.create({
   },
   toggleButtonActive: {
     backgroundColor: '#E5F0FF',
+  },
+  categoryContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 16,
+  },
+  categoryButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: '#F2F2F7',
+  },
+  categoryButtonActive: {
+    backgroundColor: '#007AFF',
+  },
+  categoryButtonText: {
+    color: '#6B7280',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  categoryButtonTextActive: {
+    color: '#FFFFFF',
   },
 }); 

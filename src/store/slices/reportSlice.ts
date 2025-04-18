@@ -39,6 +39,18 @@ export const fetchReports = createAsyncThunk(
   }
 );
 
+export const fetchTodaysReport = createAsyncThunk(
+  'reports/fetchTodaysReport',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await api.get('/reports/today');
+      return response.data;
+    } catch (error: any) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to fetch today\'s report');
+    }
+  }
+);
+
 export const saveReport = createAsyncThunk(
   'reports/saveReport',
   async (products: Product[], { rejectWithValue }) => {
@@ -88,12 +100,33 @@ const reportSlice = createSlice({
         state.loading = false;
         state.error = action.payload as string;
       })
+      .addCase(fetchTodaysReport.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchTodaysReport.fulfilled, (state, action) => {
+        state.loading = false;
+        if (Array.isArray(action.payload)) {
+          state.reports = action.payload;
+        } else if (action.payload) {
+          state.reports = [action.payload];
+        } else {
+          state.reports = [];
+        }
+      })
+      .addCase(fetchTodaysReport.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
       .addCase(saveReport.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
       .addCase(saveReport.fulfilled, (state, action) => {
         state.loading = false;
+        if (!state.reports) {
+          state.reports = [];
+        }
         state.reports.push(action.payload);
       })
       .addCase(saveReport.rejected, (state, action) => {

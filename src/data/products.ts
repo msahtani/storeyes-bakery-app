@@ -5,6 +5,7 @@ export interface Product {
   currentCount: number;
   price: number;
   hidden: boolean;
+  category: 'Electronics' | 'Clothing' | 'Food' | 'Other';
 }
 
 // Products will be loaded from the backend

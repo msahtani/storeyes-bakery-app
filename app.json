@@ -29,6 +29,12 @@
         "projectId": "32e98db9-1eaa-4afd-b4a3-98319ab790cd"
       }
     },
-    "owner": "msahtani"
+    "owner": "msahtani",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/32e98db9-1eaa-4afd-b4a3-98319ab790cd"
+    }
   }
 }

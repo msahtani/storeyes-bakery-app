@@ -9,7 +9,7 @@ import { Report } from '../data/reports';
 import EditCountModal from '../components/modals/EditCountModal';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchProducts, updateProductCount, resetAllCounts } from '../store/slices/productSlice';
-import { saveReport } from '../store/slices/reportSlice';
+import { saveReport, fetchTodaysReport } from '../store/slices/reportSlice';
 import { Ionicons } from '@expo/vector-icons';
 
 type AddReportScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'AddReport'>;
@@ -18,6 +18,7 @@ export default function AddReportScreen() {
   const navigation = useNavigation<AddReportScreenNavigationProp>();
   const dispatch = useAppDispatch();
   const { products: inventory, fetchLoading: loading, error } = useAppSelector(state => state.products);
+  const { reports: todaysReport, loading: todaysReportLoading } = useAppSelector(state => state.reports);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [showOnlyDifferences, setShowOnlyDifferences] = useState(false);
@@ -33,7 +34,19 @@ export default function AddReportScreen() {
     if (inventory.length === 0) {
       dispatch(fetchProducts());
     }
+    dispatch(fetchTodaysReport());
   }, [dispatch, inventory.length]);
+
+  useEffect(() => {
+    if (todaysReport && todaysReport[0]?.items) {
+      todaysReport[0].items.forEach(item => {
+        dispatch(updateProductCount({
+          productId: item.productId.toString(),
+          currentCount: item.currentCount
+        }));
+      });
+    }
+  }, [dispatch, todaysReport]);
 
   const handleSaveReport = () => {
     // TODO: Implement saving the report
@@ -111,11 +124,12 @@ export default function AddReportScreen() {
       await dispatch(saveReport(itemsWithDifferences)).unwrap();
       navigation.goBack();
     } catch (error) {
+      console.error('Save report error:', error);
       Alert.alert('Error', 'Failed to save report. Please try again.');
     }
   };
 
-  const allCountsSet = inventory.some(product => product.currentCount !== product.desiredCount);
+  const allCountsSet = inventory.every(product => product.currentCount !== -1);
 
   return (
     <SafeAreaView style={styles.container}>
