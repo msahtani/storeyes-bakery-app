@@ -12,20 +12,23 @@ interface EditCountModalProps {
   onProductChange: (product: Product) => void;
 }
 
-export default function EditCountModal({ 
-  isVisible, 
-  onClose, 
-  onSave, 
-  product, 
+export default function EditCountModal({
+  isVisible,
+  onClose,
+  onSave,
+  product,
   inventory,
-  onProductChange 
+  onProductChange
 }: EditCountModalProps) {
-  const [currentCount, setCurrentCount] = useState('');
+  const [currentCount, setCurrentCount] = useState(0);
+  const [inputText, setInputText] = useState('');
   const [isTouched, setIsTouched] = useState(false);
 
   useEffect(() => {
     if (isVisible) {
-      setCurrentCount(product.currentCount === -1 ? product.desiredCount.toString() : product.currentCount.toString());
+      const count = product.currentCount === -1 ? 0 : product.currentCount;
+      setCurrentCount(count);
+      setInputText(count.toString());
       setIsTouched(false);
     }
   }, [isVisible, product]);
@@ -35,35 +38,42 @@ export default function EditCountModal({
   const hasNext = currentIndex < inventory.length - 1;
 
   const isCountValid = () => {
-    const count = parseInt(currentCount, 10);
-    return !isNaN(count) && count >= 0;
+    return currentCount >= 0 && inputText.trim() !== '';
   };
 
   const handleTextChange = (text: string) => {
     setIsTouched(true);
-    setCurrentCount(text);
+    setInputText(text);
+    // Only allow numeric input
+    const numericValue = text.replace(/[^0-9]/g, '');
+    if (numericValue === '') {
+      setCurrentCount(0);
+    } else {
+      setCurrentCount(parseInt(numericValue, 10));
+    }
   };
 
   const handleIncrement = () => {
-    const count = parseInt(currentCount, 10);
-    if (!isNaN(count)) {
-      setCurrentCount((count + 1).toString());
+    if (!isNaN(currentCount)) {
+      const newCount = currentCount + 1;
+      setCurrentCount(newCount);
+      setInputText(newCount.toString());
       setIsTouched(true);
     }
   };
 
   const handleDecrement = () => {
-    const count = parseInt(currentCount, 10);
-    if (!isNaN(count) && count > 0) {
-      setCurrentCount((count - 1).toString());
+    if (currentCount > 0) {
+      const newCount = currentCount - 1;
+      setCurrentCount(newCount);
+      setInputText(newCount.toString());
       setIsTouched(true);
     }
   };
 
   const handlePrevious = () => {
-    const newCount = parseInt(currentCount, 10);
-    if (!isNaN(newCount) && newCount >= 0) {
-      onSave(newCount);
+    if (isCountValid()) {
+      onSave(currentCount);
     }
     
     if (hasPrevious) {
@@ -75,9 +85,8 @@ export default function EditCountModal({
   };
 
   const handleNext = () => {
-    const newCount = parseInt(currentCount, 10);
-    if (!isNaN(newCount) && newCount >= 0) {
-      onSave(newCount);
+    if (isCountValid()) {
+      onSave(currentCount);
     }
     
     if (hasNext) {
@@ -89,9 +98,8 @@ export default function EditCountModal({
   };
 
   const handleSave = () => {
-    const newCount = parseInt(currentCount, 10);
-    if (!isNaN(newCount)) {
-      onSave(newCount);
+    if (isCountValid()) {
+      onSave(currentCount);
     }
     onClose();
   };
@@ -122,34 +130,42 @@ export default function EditCountModal({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContent}>
+      <TouchableOpacity
+        style={styles.modalOverlay}
+        activeOpacity={1}
+        onPress={onClose}
+      >
+        <TouchableOpacity
+          style={styles.modalContent}
+          activeOpacity={1}
+          onPress={(e) => e.stopPropagation()}
+        >
           <View style={styles.navigationContainer}>
-            <TouchableOpacity 
-              style={[styles.navButton, !hasPrevious && styles.disabledButton]} 
+            <TouchableOpacity
+              style={[styles.navButton, (!hasPrevious || !isCountValid()) && styles.disabledButton]} 
               onPress={handlePrevious}
-              disabled={!hasPrevious}
+              disabled={!hasPrevious || !isCountValid()}
             >
-              <Ionicons name="chevron-back" size={24} color={hasPrevious ? '#007AFF' : '#999'} />
+              <Ionicons name="chevron-back" size={24} color={(hasPrevious && isCountValid()) ? '#007AFF' : '#999'} />
             </TouchableOpacity>
             
             <Text style={styles.modalTitle}>Edit Current Count</Text>
             
-            <TouchableOpacity 
-              style={[styles.navButton, !hasNext && styles.disabledButton]} 
+            <TouchableOpacity
+              style={[styles.navButton, (!hasNext || !isCountValid()) && styles.disabledButton]} 
               onPress={handleNext}
-              disabled={!hasNext}
+              disabled={!hasNext || !isCountValid()}
             >
-              <Ionicons name="chevron-forward" size={24} color={hasNext ? '#007AFF' : '#999'} />
+              <Ionicons name="chevron-forward" size={24} color={(hasNext && isCountValid()) ? '#007AFF' : '#999'} />
             </TouchableOpacity>
           </View>
           
-          <View 
+          <View
             style={styles.contentContainer}
             {...panResponder.panHandlers}
           >
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>Product</Text>
+              <Text style={styles.label}>Produit</Text>
               <TextInput
                 style={[styles.input, styles.readOnlyInput]}
                 value={product.name}
@@ -158,10 +174,10 @@ export default function EditCountModal({
             </View>
 
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>Current Count</Text>
+              <Text style={styles.label}>Quantité Actuelle</Text>
               <View style={styles.countInputContainer}>
-                <TouchableOpacity 
-                  style={styles.countButton} 
+                <TouchableOpacity
+                  style={styles.countButton}
                   onPress={handleDecrement}
                 >
                   <Ionicons name="remove" size={24} color="#007AFF" />
@@ -170,15 +186,17 @@ export default function EditCountModal({
                   style={[
                     styles.input,
                     styles.countInput,
-                    isTouched && !isCountValid() && styles.invalidInput
+                    (isTouched && !isCountValid()) && styles.invalidInput
                   ]}
-                  value={currentCount}
+                  value={inputText}
                   onChangeText={handleTextChange}
                   keyboardType="numeric"
-                  placeholder="Enter current count"
+                  placeholder="Entrez la quantité actuelle"
+                  maxLength={4}
+                  returnKeyType="done"
                 />
-                <TouchableOpacity 
-                  style={styles.countButton} 
+                <TouchableOpacity
+                  style={styles.countButton}
                   onPress={handleIncrement}
                 >
                   <Ionicons name="add" size={24} color="#007AFF" />
@@ -188,15 +206,19 @@ export default function EditCountModal({
 
             <View style={styles.buttonContainer}>
               <TouchableOpacity style={[styles.button, styles.cancelButton]} onPress={onClose}>
-                <Text style={styles.buttonText}>Cancel</Text>
+                <Text style={styles.buttonText}>Annuler</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.button, styles.saveButton]} onPress={handleSave}>
-                <Text style={styles.buttonText}>Save</Text>
+              <TouchableOpacity
+                style={[styles.button, styles.saveButton, !isCountValid() && styles.disabledButton]} 
+                onPress={handleSave}
+                disabled={!isCountValid()}
+              >
+                <Text style={[styles.buttonText, !isCountValid() && styles.disabledButtonText]}>OK</Text>
               </TouchableOpacity>
             </View>
           </View>
-        </View>
-      </View>
+        </TouchableOpacity>
+      </TouchableOpacity>
     </Modal>
   );
 }
@@ -298,4 +320,7 @@ const styles = StyleSheet.create({
   invalidInput: {
     borderColor: '#FF3B30',
   },
-}); 
+  disabledButtonText: {
+    opacity: 0.5,
+  },
+});

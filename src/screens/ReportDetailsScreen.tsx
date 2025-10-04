@@ -1,288 +1,199 @@
-import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, SafeAreaView, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
-import { useRoute, RouteProp } from '@react-navigation/native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { useNavigation, useRoute, RouteProp as NavigationRouteProp } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { fetchReports } from '../store/slices/reportSlice';
-import { Ionicons } from '@expo/vector-icons';
-import * as Sharing from 'expo-sharing';
-import * as FileSystem from 'expo-file-system';
+import { styles } from '../styles/ReportScreen.styles';
+import { Level } from '../components/Level';
+import { generateRandomKey } from '../hooks/useInventoryUtils';
+import api from '../api/axios';
 
-type ReportDetailsRouteProp = RouteProp<RootStackParamList, 'ReportDetails'>;
+type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'ReportDetails'>;
+type RouteProp = NavigationRouteProp<RootStackParamList, 'ReportDetails'>; 
+
+interface ReportItem {
+  productId: number;
+  productName: string;
+  category: string;
+  quantity: number;
+}
+
+// Transform ReportItem to DataItem for compatibility with Level components
+const transformReportItemToDataItem = (reportItem: ReportItem) => ({
+  id: reportItem.productId,
+  name: reportItem.productName,
+  category: reportItem.category,
+});
 
 export default function ReportDetailsScreen() {
-  const route = useRoute<ReportDetailsRouteProp>();
-  const dispatch = useAppDispatch();
-  const { reportId } = route.params;
-  const { reports, loading: reportsLoading, error: reportsError } = useAppSelector(state => state.reports);
-  const { products, fetchLoading: productsLoading } = useAppSelector(state => state.products);
+  const navigation = useNavigation<NavigationProp>();
+  const route = useRoute<RouteProp>();
+  const { reportId, reportLabel } = route.params;
+
+  const [reportItems, setReportItems] = useState<ReportItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    dispatch(fetchReports());
-  }, [dispatch]);
+    fetchReportDetails();
+  }, [reportId]);
 
-  const report = reports?.find(r => r.id === reportId);
-  const loading = reportsLoading || productsLoading;
-  const error = reportsError;
-
-  const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  };
-
-  const exportToCSV = async (saveToLocal: boolean = false) => {
-    if (!report) return;
-
+  const fetchReportDetails = async () => {
     try {
-      // Create CSV content
-      const headers = ['Product Name', 'Current Count', 'Desired Count', 'Difference', 'Status'];
-      const rows = report.items.map(item => {
-        const difference = item.currentCount - item.desiredCount;
-        const status = difference > 0 ? 'Surplus' : difference < 0 ? 'Deficit' : 'Balanced';
-        return [
-          `"${item.productName}"`,
-          item.currentCount,
-          item.desiredCount,
-          Math.abs(difference),
-          status
-        ];
-      });
-
-      const csvContent = [
-        headers.join(','),
-        ...rows.map(row => row.join(','))
-      ].join('\n');
-
-      // Create a temporary file
-      const filename = `report_${new Date().toISOString().split('T')[0]}.csv`;
-      const filepath = `${FileSystem.cacheDirectory}${filename}`;
+      setLoading(true);
+      setError(null);
       
-      // Write the CSV content to the file
-      await FileSystem.writeAsStringAsync(filepath, csvContent, {
-        encoding: FileSystem.EncodingType.UTF8
-      });
-
-      if (saveToLocal) {
-        // Save to local storage
-        const documentDirectory = FileSystem.documentDirectory;
-        const localFilePath = `${documentDirectory}${filename}`;
-        await FileSystem.copyAsync({
-          from: filepath,
-          to: localFilePath
-        });
-        Alert.alert('Success', 'Report saved to local storage');
-      } else {
-        // Share the file
-        await Sharing.shareAsync(filepath, {
-          mimeType: 'text/csv',
-          dialogTitle: 'Export Report as CSV',
-          UTI: 'public.comma-separated-values-text'
-        });
-      }
-    } catch (error) {
-      Alert.alert('Error', 'Failed to export CSV file. Please try again.');
-      console.error('Export CSV error:', error);
+      const response = await api.get(`/reports/${reportId}/items`);
+      console.log('📊 Report details fetched successfully:', response.data);
+      
+      setReportItems(response.data);
+    } catch (err: any) {
+      console.error('❌ Error fetching report details:', err);
+      setError(err.response?.data?.message || 'Erreur lors de la récupération des détails du rapport');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const renderItem = ({ item }: { item: typeof report.items[0] }) => {
-    const difference = item.currentCount - item.desiredCount;
-    const isSurplus = difference > 0;
-    const differenceText = Math.abs(difference);
-    
+  // Transform report items to DataItem format for existing UI logic
+  const data = reportItems.map(transformReportItemToDataItem);
+
+  // Create itemCount mapping from report items to show quantities on badges
+  const itemCount = reportItems.reduce((acc, item) => {
+    acc[item.productId] = item.quantity;
+    return acc;
+  }, {} as { [key: number]: number });
+
+  // Get categories from report items
+  const categories = Array.from(new Set(reportItems.map(item => item.category)));
+
+  // Filter data based on selected category
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  // Set first category as selected by default
+  useEffect(() => {
+    if (categories.length > 0 && selectedCategory === null) {
+      setSelectedCategory(categories[0]);
+    }
+  }, [categories]);
+
+  const filteredData = selectedCategory 
+    ? data.filter(item => item.category === selectedCategory)
+    : data;
+
+  const handleCategorySelect = (category: string | null) => {
+    setSelectedCategory(category);
+    setSelectedLevels([]); // Reset levels when category changes
+  };
+
+  // Level selection logic
+  const [selectedLevels, setSelectedLevels] = useState<(string | null)[]>([]);
+  
+  const handleLevelSelect = (levelIndex: number, word: string) => {
+    const newLevels = [...selectedLevels];
+    newLevels[levelIndex] = word;
+    setSelectedLevels(newLevels);
+  };
+
+  const handleBackPress = () => {
+    navigation.goBack();
+  };
+
+  // Show loading state
+  if (loading) {
     return (
-      <View style={styles.itemContainer}>
-        <View style={styles.itemHeader}>
-          <Text style={styles.productName}>{item.productName}</Text>
-          <View style={styles.countContainer}>
-            <Text style={styles.countText}>Current: {item.currentCount}</Text>
-            <Text style={styles.countText}>Desired: {item.desiredCount}</Text>
-          </View>
-        </View>
-        <View style={styles.differenceContainer}>
-          <Ionicons 
-            name={isSurplus ? "arrow-up" : "arrow-down"} 
-            size={20} 
-            color={isSurplus ? "#34C759" : "#FF3B30"} 
-          />
-          <Text style={[
-            styles.differenceText,
-            { color: isSurplus ? "#34C759" : "#FF3B30" }
-          ]}>
-            {differenceText} {isSurplus ? 'extra' : 'missing'}
+      <View style={styles.container}>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color="#007AFF" />
+          <Text style={{ marginTop: 16, fontSize: 16, color: '#666' }}>
+            Chargement des détails...
           </Text>
         </View>
       </View>
     );
-  };
-
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#007AFF" />
-          <Text style={styles.loadingText}>Loading report...</Text>
-        </View>
-      </SafeAreaView>
-    );
   }
 
-  if (error || !report) {
+  // Show error state
+  if (error) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>
-            {error || 'Report not found'}
+      <View style={styles.container}>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <Text style={{ fontSize: 16, color: '#FF3B30', textAlign: 'center', marginBottom: 16 }}>
+            Erreur: {error}
           </Text>
-          <TouchableOpacity 
-            style={styles.retryButton}
-            onPress={() => dispatch(fetchReports())}
+          <TouchableOpacity
+            style={{
+              backgroundColor: '#007AFF',
+              paddingHorizontal: 20,
+              paddingVertical: 12,
+              borderRadius: 8,
+            }}
+            onPress={fetchReportDetails}
           >
-            <Text style={styles.retryButtonText}>Retry</Text>
+            <Text style={{ color: 'white', fontSize: 16 }}>Réessayer</Text>
           </TouchableOpacity>
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <Text style={styles.title}>Report Details</Text>
-          <Text style={styles.date}>{formatDate(report.createdAt)}</Text>
-        </View>
-        <View style={styles.exportButtonsContainer}>
-          <TouchableOpacity style={styles.exportButton} onPress={() => exportToCSV(true)}>
-            <Ionicons name="save" size={24} color="#007AFF" />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.exportButton} onPress={() => exportToCSV(false)}>
-            <Ionicons name="share" size={24} color="#007AFF" />
-          </TouchableOpacity>
-        </View>
+    <View style={styles.container}>
+      <Text style={styles.title}>Détails du Rapport</Text>
+      <Text style={styles.dateText}>{reportLabel}</Text>
+      
+      {/* Category Selector */}
+      <View style={styles.categoryContainer}>
+        <FlatList
+          data={categories}
+          horizontal={true}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.categoryScrollContainer}
+          renderItem={({ item: category }) => (
+            <TouchableOpacity
+              style={[
+                styles.categoryButton,
+                selectedCategory === category && styles.categoryButtonSelected
+              ]}
+              onPress={() => handleCategorySelect(category)}
+            >
+              <Text style={[
+                styles.categoryButtonText,
+                selectedCategory === category && styles.categoryButtonTextSelected
+              ]}>
+                {category}
+              </Text>
+            </TouchableOpacity>
+          )}
+          keyExtractor={(category) => category}
+        />
       </View>
-      <FlatList
-        data={report.items}
-        renderItem={renderItem}
-        keyExtractor={(item) => item.productId.toString()}
-        contentContainerStyle={styles.listContainer}
-      />
-    </SafeAreaView>
+      
+      {/* Level Components - exactly like ReportScreen */}
+      <View style={styles.listsContainer}>
+        {Array.from({ length: 3 }, (_, index) => (
+          <Level
+            key={generateRandomKey()}
+            levelIndex={index}
+            data={data}
+            selectedLevels={selectedLevels}
+            itemCount={itemCount}
+            onLevelSelect={handleLevelSelect}
+            filteredData={filteredData}
+            onLeafItemPress={undefined}
+          />
+        ))}
+      </View>
+      
+      {/* Back Button */}
+      <TouchableOpacity
+        style={styles.saveButton}
+        onPress={handleBackPress}
+      >
+        <Text style={styles.saveButtonText}>
+          Retour
+        </Text>
+      </TouchableOpacity>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#ffffff',
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 16,
-    color: '#666666',
-  },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  errorText: {
-    color: '#EF4444',
-    fontSize: 16,
-    marginBottom: 16,
-    textAlign: 'center',
-  },
-  retryButton: {
-    backgroundColor: '#3B82F6',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  retryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  header: {
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  headerLeft: {
-    flex: 1,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#333333',
-    marginBottom: 8,
-  },
-  date: {
-    fontSize: 16,
-    color: '#666666',
-  },
-  exportButtonsContainer: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  exportButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F2F2F7',
-    padding: 10,
-    borderRadius: 8,
-    width: 44,
-    height: 44,
-  },
-  listContainer: {
-    padding: 20,
-  },
-  itemContainer: {
-    backgroundColor: '#f8f8f8',
-    padding: 15,
-    borderRadius: 10,
-    marginBottom: 10,
-  },
-  itemHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  productName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333333',
-    flex: 1,
-    marginRight: 10,
-  },
-  countContainer: {
-    alignItems: 'flex-end',
-  },
-  countText: {
-    fontSize: 14,
-    color: '#666666',
-  },
-  differenceContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  differenceText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-}); 

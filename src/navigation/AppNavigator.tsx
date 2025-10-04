@@ -1,17 +1,23 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import ProductScreen from '../screens/ProductScreen';
-import AddReportScreen from '../screens/AddReportScreen';
 import HomeScreen from '../screens/HomeScreen';
-import ReportHistoryScreen from '../screens/ReportHistoryScreen';
+import ReportScreen from '../screens/ReportScreen';
+import LostScreen from '../screens/LostScreen';
+import RecycleScreen from '../screens/RecycleScreen';
+import ResteScreen from '../screens/ResteScreen';
+import ReportsScreen from '../screens/ReportsScreen';
 import ReportDetailsScreen from '../screens/ReportDetailsScreen';
+import ImageUploadScreen from '../screens/ImageUploadScreen';
 
 export type RootStackParamList = {
   Home: undefined;
-  Products: undefined;
-  AddReport: undefined;
-  ReportHistory: undefined;
-  ReportDetails: { reportId: string };
+  Report: undefined;
+  Perte: undefined;
+  Recycle: undefined;
+  Reste: undefined;
+  Reports: undefined;
+  ReportDetails: { reportId: number; reportLabel: string };
+  ImageUpload: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -25,23 +31,38 @@ export function AppNavigator() {
         options={{ headerShown: false }}
       />
       <Stack.Screen
-        name="Products"
-        component={ProductScreen}
+        name="Report"
+        component={ReportScreen}
         options={{ headerShown: false }}
       />
       <Stack.Screen
-        name="AddReport"
-        component={AddReportScreen}
+        name="Perte"
+        component={LostScreen}
         options={{ headerShown: false }}
       />
       <Stack.Screen
-        name="ReportHistory"
-        component={ReportHistoryScreen}
+        name="Recycle"
+        component={RecycleScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="Reste"
+        component={ResteScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="Reports"
+        component={ReportsScreen}
         options={{ headerShown: false }}
       />
       <Stack.Screen
         name="ReportDetails"
         component={ReportDetailsScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="ImageUpload"
+        component={ImageUploadScreen}
         options={{ headerShown: false }}
       />
     </Stack.Navigator>

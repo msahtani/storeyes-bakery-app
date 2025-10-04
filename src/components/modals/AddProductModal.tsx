@@ -40,7 +40,8 @@ export default function AddProductModal({ isVisible, onClose }: AddProductModalP
         desiredCount: parseInt(newProductCount, 10),
         currentCount: 0,
         price: parseFloat(newProductPrice),
-        hidden: false
+        hidden: false,
+        category: 'Other'
       }));
       
       if (addProduct.fulfilled.match(result)) {
@@ -64,12 +65,12 @@ export default function AddProductModal({ isVisible, onClose }: AddProductModalP
     >
       <View style={styles.modalContainer}>
         <View style={styles.modalContent}>
-          <Text style={styles.modalTitle}>Add New Product</Text>
+          <Text style={styles.modalTitle}>Ajouter un Nouveau Produit</Text>
           <View style={styles.inputContainer}>
-            <Text style={styles.label}>Product Name *</Text>
+            <Text style={styles.label}>Nom du Produit *</Text>
             <TextInput
               style={[styles.input, touchedFields.name && !newProductName.trim() && styles.inputError]}
-              placeholder="Enter product name"
+              placeholder="Entrez le nom du produit"
               value={newProductName}
               onChangeText={setNewProductName}
               onBlur={() => setTouchedFields(prev => ({ ...prev, name: true }))}
@@ -77,14 +78,14 @@ export default function AddProductModal({ isVisible, onClose }: AddProductModalP
               editable={!editLoading}
             />
             {touchedFields.name && !newProductName.trim() && (
-              <Text style={styles.errorText}>Product name is required</Text>
+              <Text style={styles.errorText}>Le nom du produit est requis</Text>
             )}
           </View>
           <View style={styles.inputContainer}>
-            <Text style={styles.label}>Desired Count *</Text>
+            <Text style={styles.label}>Quantité Désirée *</Text>
             <TextInput
               style={[styles.input, touchedFields.count && (!newProductCount || isNaN(parseInt(newProductCount, 10)) || parseInt(newProductCount, 10) <= 0) && styles.inputError]}
-              placeholder="Enter desired count"
+              placeholder="Entrez la quantité désirée"
               value={newProductCount}
               onChangeText={setNewProductCount}
               onBlur={() => setTouchedFields(prev => ({ ...prev, count: true }))}
@@ -93,7 +94,7 @@ export default function AddProductModal({ isVisible, onClose }: AddProductModalP
               editable={!editLoading}
             />
             {touchedFields.count && (!newProductCount || isNaN(parseInt(newProductCount, 10)) || parseInt(newProductCount, 10) <= 0) && (
-              <Text style={styles.errorText}>Count must be greater than 0</Text>
+              <Text style={styles.errorText}>La quantité doit être supérieure à 0</Text>
             )}
           </View>
           <View style={styles.inputContainer}>
@@ -115,7 +116,7 @@ export default function AddProductModal({ isVisible, onClose }: AddProductModalP
               onPress={onClose}
               disabled={editLoading}
             >
-              <Text style={[styles.modalButtonText, styles.cancelButtonText]}>Cancel</Text>
+              <Text style={[styles.modalButtonText, styles.cancelButtonText]}>Annuler</Text>
             </TouchableOpacity>
             <TouchableOpacity 
               style={[
@@ -129,10 +130,10 @@ export default function AddProductModal({ isVisible, onClose }: AddProductModalP
               {editLoading ? (
                 <View style={styles.loadingContainer}>
                   <ActivityIndicator color="#fff" size="small" />
-                  <Text style={styles.modalButtonText}>Saving...</Text>
+                  <Text style={styles.modalButtonText}>Enregistrement...</Text>
                 </View>
               ) : (
-                <Text style={styles.modalButtonText}>Save</Text>
+                <Text style={styles.modalButtonText}>Enregistrer</Text>
               )}
             </TouchableOpacity>
           </View>

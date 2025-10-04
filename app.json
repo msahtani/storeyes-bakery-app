@@ -1,28 +1,38 @@
 {
   "expo": {
-    "name": "lendys-inventory",
+    "name": "Lendys Inventory",
     "slug": "lendys-inventory",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/lendys.jpeg",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/lendys.jpeg",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#f5f5dc"
     },
     "ios": {
-      "supportsTablet": true
-    },
-    "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Cette application a besoin d'accéder à votre caméra pour prendre des photos.",
+        "NSPhotoLibraryUsageDescription": "Cette application a besoin d'accéder à votre galerie pour sélectionner des images."
       }
     },
+    "android": {
+      "package": "ma.lendys.inventory",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/lendys.jpeg",
+        "backgroundColor": "#f5f5dc"
+      },
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE"
+      ]
+    },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/lendys.jpeg"
     },
     "extra": {
       "eas": {
@@ -35,6 +45,17 @@
     },
     "updates": {
       "url": "https://u.expo.dev/32e98db9-1eaa-4afd-b4a3-98319ab790cd"
-    }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cette application a besoin d'accéder à votre galerie pour sélectionner des images.",
+          "cameraPermission": "Cette application a besoin d'accéder à votre caméra pour prendre des photos."
+        }
+      ],
+      "expo-asset",
+      "expo-font"
+    ]
   }
 }

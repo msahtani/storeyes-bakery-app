@@ -1,11 +1,17 @@
 import { configureStore } from '@reduxjs/toolkit';
-import productReducer from './slices/productSlice';
-import reportReducer from './slices/reportSlice';
+import productReducer from './productSlice';
+import reportReducer from './reportSlice';
+import lostReducer from './lostSlice';
+import recycleReducer from './recycleSlice';
+import resteReducer from './resteSlice';
 
 export const store = configureStore({
   reducer: {
     products: productReducer,
-    reports: reportReducer,
+    report: reportReducer,
+    lost: lostReducer,
+    recycle: recycleReducer,
+    reste: resteReducer,
   },
 });
 

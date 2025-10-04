@@ -67,12 +67,12 @@ export default function EditProductModal({ isVisible, onClose, product, onSave }
     >
       <View style={styles.modalContainer}>
         <View style={styles.modalContent}>
-          <Text style={styles.modalTitle}>Edit Product</Text>
+          <Text style={styles.modalTitle}>Modifier le Produit</Text>
           <View style={styles.inputContainer}>
-            <Text style={styles.label}>Product Name</Text>
+            <Text style={styles.label}>Nom du Produit</Text>
             <TextInput
               style={styles.input}
-              placeholder="Enter product name"
+              placeholder="Entrez le nom du produit"
               value={name}
               onChangeText={setName}
               placeholderTextColor="#9CA3AF"
@@ -80,7 +80,7 @@ export default function EditProductModal({ isVisible, onClose, product, onSave }
             />
           </View>
           <View style={styles.inputContainer}>
-            <Text style={styles.label}>Desired Count</Text>
+            <Text style={styles.label}>Quantité Désirée</Text>
             <View style={styles.countInputContainer}>
               <TouchableOpacity 
                 style={[styles.countButton, editLoading && styles.disabledButton]} 
@@ -91,7 +91,7 @@ export default function EditProductModal({ isVisible, onClose, product, onSave }
               </TouchableOpacity>
               <TextInput
                 style={[styles.input, styles.countInput]}
-                placeholder="Enter desired count"
+                placeholder="Entrez la quantité désirée"
                 value={count}
                 onChangeText={setCount}
                 keyboardType="numeric"
@@ -108,10 +108,10 @@ export default function EditProductModal({ isVisible, onClose, product, onSave }
             </View>
           </View>
           <View style={styles.inputContainer}>
-            <Text style={styles.label}>Price</Text>
+            <Text style={styles.label}>Prix</Text>
             <TextInput
               style={styles.input}
-              placeholder="Enter price"
+              placeholder="Entrez le prix"
               value={price}
               onChangeText={setPrice}
               keyboardType="decimal-pad"
@@ -120,7 +120,7 @@ export default function EditProductModal({ isVisible, onClose, product, onSave }
             />
           </View>
           <View style={styles.switchContainer}>
-            <Text style={styles.label}>Hidden</Text>
+            <Text style={styles.label}>Masqué</Text>
             <Switch
               value={hidden}
               onValueChange={setHidden}
@@ -136,7 +136,7 @@ export default function EditProductModal({ isVisible, onClose, product, onSave }
               onPress={onClose}
               disabled={editLoading}
             >
-              <Text style={[styles.modalButtonText, styles.cancelButtonText]}>Cancel</Text>
+              <Text style={[styles.modalButtonText, styles.cancelButtonText]}>Annuler</Text>
             </TouchableOpacity>
             <TouchableOpacity 
               style={[
@@ -150,10 +150,10 @@ export default function EditProductModal({ isVisible, onClose, product, onSave }
               {editLoading ? (
                 <View style={styles.loadingContainer}>
                   <ActivityIndicator color="#fff" size="small" />
-                  <Text style={styles.modalButtonText}>Saving...</Text>
+                  <Text style={styles.modalButtonText}>Enregistrement...</Text>
                 </View>
               ) : (
-                <Text style={styles.modalButtonText}>Save</Text>
+                <Text style={styles.modalButtonText}>Enregistrer</Text>
               )}
             </TouchableOpacity>
           </View>

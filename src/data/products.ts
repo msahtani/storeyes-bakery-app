@@ -1,11 +1,9 @@
 export interface Product {
-  id: string;
+  id: number;
   name: string;
-  desiredCount: number;
-  currentCount: number;
+  category: string;
   price: number;
-  hidden: boolean;
-  category: 'Electronics' | 'Clothing' | 'Food' | 'Other';
+  currentCount: number;
 }
 
 // Products will be loaded from the backend

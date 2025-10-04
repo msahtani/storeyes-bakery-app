@@ -31,7 +31,7 @@ export default function ApiConfigModal({ isVisible, onClose }: ApiConfigModalPro
   const handleSave = async () => {
     try {
       if (!apiUrl) {
-        Alert.alert('Error', 'Please enter a valid API URL');
+        Alert.alert('Erreur', 'Veuillez entrer une URL d\'API valide');
         return;
       }
 
@@ -39,7 +39,7 @@ export default function ApiConfigModal({ isVisible, onClose }: ApiConfigModalPro
       try {
         new URL(apiUrl);
       } catch (e) {
-        Alert.alert('Error', 'Please enter a valid URL');
+        Alert.alert('Erreur', 'Veuillez entrer une URL valide');
         return;
       }
 
@@ -47,7 +47,7 @@ export default function ApiConfigModal({ isVisible, onClose }: ApiConfigModalPro
       onClose();
     } catch (error) {
       console.error('Error saving API URL:', error);
-      Alert.alert('Error', 'Failed to save API URL');
+      Alert.alert('Erreur', 'Échec de l\'enregistrement de l\'URL de l\'API');
     }
   };
 
@@ -61,18 +61,18 @@ export default function ApiConfigModal({ isVisible, onClose }: ApiConfigModalPro
       <View style={styles.modalContainer}>
         <View style={styles.modalContent}>
           <View style={styles.header}>
-            <Text style={styles.title}>API Configuration</Text>
+            <Text style={styles.title}>Configuration de l'API</Text>
             <TouchableOpacity onPress={onClose}>
               <Ionicons name="close" size={24} color="#666" />
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.label}>API Base URL</Text>
+          <Text style={styles.label}>URL de Base de l'API</Text>
           <TextInput
             style={styles.input}
             value={apiUrl}
             onChangeText={setApiUrl}
-            placeholder="http://your-api-url.com"
+            placeholder="http://votre-url-api.com"
             placeholderTextColor="#999"
             autoCapitalize="none"
             autoCorrect={false}
@@ -83,13 +83,13 @@ export default function ApiConfigModal({ isVisible, onClose }: ApiConfigModalPro
               style={[styles.button, styles.cancelButton]}
               onPress={onClose}
             >
-              <Text style={styles.buttonText}>Cancel</Text>
+              <Text style={styles.buttonText}>Annuler</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.button, styles.saveButton]}
               onPress={handleSave}
             >
-              <Text style={[styles.buttonText, styles.saveButtonText]}>Save</Text>
+              <Text style={[styles.buttonText, styles.saveButtonText]}>Enregistrer</Text>
             </TouchableOpacity>
           </View>
         </View>

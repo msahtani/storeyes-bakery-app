@@ -25,10 +25,21 @@ const api = axios.create({
 api.interceptors.request.use(
   async (config) => {
     // Update baseURL with the latest saved URL
-    config.baseURL = await getApiUrl();
+    const apiUrl = await getApiUrl();
+    config.baseURL = apiUrl;
+    
+    console.log('🔧 Axios Request Interceptor:', {
+      method: config.method?.toUpperCase(),
+      url: config.url,
+      baseURL: config.baseURL,
+      fullURL: `${config.baseURL}${config.url}`,
+      headers: config.headers
+    });
+    
     return config;
   },
   (error) => {
+    console.error('❌ Axios Request Interceptor Error:', error);
     return Promise.reject(error);
   }
 );

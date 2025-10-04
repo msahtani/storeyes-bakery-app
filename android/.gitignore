@@ -1,0 +1,32 @@
+# OSX
+#
+.DS_Store
+
+# Android/IntelliJ
+#
+build/
+.idea
+.gradle
+local.properties
+*.iml
+*.hprof
+.cxx/
+
+# Bundle artifacts
+*.jsbundle
+
+# Gradle files
+.gradle/
+build/
+captures/
+.externalNativeBuild
+.cxx/
+local.properties
+*.iml
+
+# Release keystore (should not be committed to version control)
+app/lendys-release-key.keystore
+
+# Keystore files
+*.keystore
+*.jks
